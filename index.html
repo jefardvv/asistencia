@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Mi asistencia</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #151515; color: #eee;
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 26rem; padding: 2rem; text-align: center; }
+  h1 { font-size: 1.3rem; margin: 0 0 .5rem; }
+  p { color: #bbb; margin: .5rem 0; }
+  a.boton { display: inline-block; margin-top: 1rem; padding: .7rem 1.4rem; border-radius: 2rem;
+            background: #d9b77e; color: #1b1b1b; text-decoration: none; font-weight: 600; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="titulo">Abriendo tu asistencia…</h1>
+  <p id="mensaje">Un momento.</p>
+  <a id="reintentar" class="boton" href="" hidden>Reintentar</a>
+</main>
+<script>
+  // ============================================================================================
+  // DIRECCIÓN DEL SERVIDOR: la única línea que hay que cambiar si el servidor se muda.
+  // Los QR ya impresos siguen funcionando: apuntan a esta página, y esta página manda al servidor.
+  const SERVIDOR = "https://erickvzqz.pythonanywhere.com";
+  // ============================================================================================
+
+  // El QR trae el código del alumno después de «#» (…/#/a/CODIGO). Esa parte nunca sale del celular
+  // hacia este sitio: solo la lee esta página para armar el enlace al servidor.
+  const m = location.hash.match(/^#\/a\/([A-Za-z0-9_-]{16,40})\/?$/);
+  const titulo = document.getElementById("titulo"), mensaje = document.getElementById("mensaje");
+  const boton = document.getElementById("reintentar");
+
+  function abrir() {
+    const destino = SERVIDOR.replace(/\/+$/, "") + "/a/" + m[1];
+    // Se comprueba antes que el servidor responda, para avisar con claridad si está caído.
+    const control = new AbortController();
+    const reloj = setTimeout(() => control.abort(), 10000);
+    fetch(SERVIDOR.replace(/\/+$/, "") + "/api/ping", { mode: "no-cors", cache: "no-store", signal: control.signal })
+      .then(() => location.replace(destino))
+      .catch(() => {
+        titulo.textContent = "El servidor no responde en este momento";
+        mensaje.textContent = "Tu código está bien. Intenta de nuevo en unos minutos.";
+        boton.hidden = false;
+      })
+      .finally(() => clearTimeout(reloj));
+  }
+
+  if (m) {
+    boton.href = location.href;
+    boton.addEventListener("click", (e) => { e.preventDefault(); boton.hidden = true;
+      titulo.textContent = "Abriendo tu asistencia…"; mensaje.textContent = "Un momento."; abrir(); });
+    abrir();
+  } else {
+    titulo.textContent = "Mi asistencia";
+    mensaje.textContent = "Escanea el código QR que te dio tu docente para ver tu asistencia.";
+  }
+</script>
+</body>
+</html>
